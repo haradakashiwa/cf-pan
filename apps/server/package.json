@@ -58,6 +58,7 @@
     "@cf-pan/driver-ilanzou": "workspace:*",
     "@cf-pan/driver-ipfs-api": "workspace:*",
     "@cf-pan/driver-kodbox": "workspace:*",
+    "@cf-pan/driver-koofr": "workspace:*",
     "@cf-pan/driver-lanzou": "workspace:*",
     "@cf-pan/driver-lenovonas-share": "workspace:*",
     "@cf-pan/driver-mediafire": "workspace:*",

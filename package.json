@@ -2,7 +2,7 @@
   "name": "cf-pan",
   "private": true,
   "version": "0.1.0",
-  "description": "Open-source cloud drive on Cloudflare Workers: R2 by default, 82 storage drivers, WebDAV.",
+  "description": "Open-source cloud drive on Cloudflare Workers: R2 by default, 83 storage drivers, WebDAV.",
   "license": "AGPL-3.0-only",
   "packageManager": "pnpm@9.12.1",
   "cloudflare": {

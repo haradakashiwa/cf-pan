@@ -3,7 +3,7 @@
  *
  * Downloads need the Authorization header, so links are always proxied by the host.
  */
-import { DriverError, defineDriver, errorFromStatus, fileBody, mimeFromName, notFound, type Driver, type Obj } from "@cf-pan/sdk";
+import { DriverError, defineDriver, errorFromStatus, fileBody, mimeFromName, notFound, type Driver, type DriverContext, type Obj } from "@cf-pan/sdk";
 
 interface Config {
   url: string;
@@ -36,101 +36,118 @@ export default defineDriver<Config>({
   create(ctx) {
     const c = ctx.config;
     if (!c.url) throw new DriverError("INVALID_CONFIG", "url is required");
-    const server = new URL(c.url.endsWith("/") ? c.url : c.url + "/");
-    const root = (c.rootPath ?? "/").replace(/^\/+|\/+$/g, "");
-    const auth: Record<string, string> = c.username || c.password
-      ? { authorization: "Basic " + b64(`${c.username ?? ""}:${c.password ?? ""}`) }
-      : {};
-
-    /** Mount-relative path → absolute URL. */
-    const urlOf = (path: string, dir = false) => {
-      const rel = [root, path.replace(/^\/+|\/+$/g, "")].filter(Boolean).join("/");
-      const enc = rel.split("/").map(encodeURIComponent).join("/");
-      return new URL(enc + (dir && enc ? "/" : ""), server).toString();
-    };
-    const p = (o: Obj) => o.path ?? "/";
-
-    async function dav(method: string, url: string, headers: Record<string, string> = {}, body?: BodyInit): Promise<Response> {
-      const res = await ctx.fetch(url, { method, headers: { ...auth, ...headers }, body });
-      if (!res.ok && res.status !== 207) {
-        const text = await res.text().catch(() => "");
-        throw errorFromStatus(res.status, `${method} ${res.status} ${text.slice(0, 200) || res.statusText}`);
-      }
-      return res;
-    }
-
-    async function propfind(path: string, depth: "0" | "1") {
-      const res = await dav("PROPFIND", urlOf(path, true), { depth, "content-type": "application/xml; charset=utf-8" }, PROPFIND_BODY);
-      return parseMultistatus(await res.text(), server);
-    }
-
-    const toObj = (e: DavEntry): Obj => ({
-      name: e.name,
-      size: e.isDir ? 0 : e.size,
-      isDir: e.isDir,
-      modified: e.modified,
-      mime: e.isDir ? undefined : e.mime || mimeFromName(e.name),
-    });
-
-    const target = (path: string, isDir: boolean) => urlOf(path, isDir);
-
-    const driver: Driver = {
-      async list(dir) {
-        const self = new URL(urlOf(p(dir), true)).pathname;
-        const entries = await propfind(p(dir), "1");
-        return entries.filter((e) => trimSlash(e.pathname) !== trimSlash(decodeSafe(self))).map(toObj);
-      },
-
-      async get(path) {
-        try {
-          const [e] = await propfind(path, "0");
-          if (!e) return null;
-          return { ...toObj(e), name: path === "/" ? "" : path.slice(path.lastIndexOf("/") + 1) };
-        } catch (err) {
-          if (err instanceof DriverError && err.code === "NOT_FOUND") return null;
-          throw err;
-        }
-      },
-
-      async link(file) {
-        return { url: urlOf(p(file)), headers: { ...auth } };
-      },
-
-      async mkdir(parent, name) {
-        await dav("MKCOL", urlOf(joinRel(p(parent), name), true));
-      },
-
-      async rename(obj, newName) {
-        const parent = p(obj).slice(0, p(obj).lastIndexOf("/"));
-        await dav("MOVE", target(p(obj), obj.isDir), { destination: target(joinRel(parent, newName), obj.isDir), overwrite: "F" });
-      },
-
-      async move(obj, dst) {
-        await dav("MOVE", target(p(obj), obj.isDir), { destination: target(joinRel(p(dst), obj.name), obj.isDir), overwrite: "F" });
-      },
-
-      async copy(obj, dst) {
-        await dav("COPY", target(p(obj), obj.isDir), { destination: target(joinRel(p(dst), obj.name), obj.isDir), overwrite: "F", depth: "infinity" });
-      },
-
-      async remove(obj) {
-        try {
-          await dav("DELETE", target(p(obj), obj.isDir));
-        } catch (err) {
-          if (err instanceof DriverError && err.code === "NOT_FOUND") throw notFound(p(obj));
-          throw err;
-        }
-      },
-
-      async put(dir, file) {
-        const headers: Record<string, string> = { "content-type": file.mime || mimeFromName(file.name) };
-        const { body } = await fileBody(file);
-        await dav("PUT", urlOf(joinRel(p(dir), file.name)), headers, body);
-      },
-    };
-    return driver;
+    return createWebdav(ctx, { url: c.url, username: c.username, password: c.password, rootPath: c.rootPath });
   },
 });
+
+export interface WebdavOptions {
+  /** Server URL; the mount root is resolved against it. */
+  url: string;
+  username?: string;
+  password?: string;
+  /** Folder on the server to use as the mount root. */
+  rootPath?: string;
+}
+
+/**
+ * The WebDAV driver as a reusable building block, for plugins that are a preconfigured
+ * WebDAV endpoint (Koofr, …). Only `ctx.fetch` is used from the context.
+ */
+export function createWebdav(ctx: Pick<DriverContext, "fetch">, c: WebdavOptions): Driver {
+  const server = new URL(c.url.endsWith("/") ? c.url : c.url + "/");
+  const root = (c.rootPath ?? "/").replace(/^\/+|\/+$/g, "");
+  const auth: Record<string, string> = c.username || c.password
+    ? { authorization: "Basic " + b64(`${c.username ?? ""}:${c.password ?? ""}`) }
+    : {};
+
+  /** Mount-relative path → absolute URL. */
+  const urlOf = (path: string, dir = false) => {
+    const rel = [root, path.replace(/^\/+|\/+$/g, "")].filter(Boolean).join("/");
+    const enc = rel.split("/").map(encodeURIComponent).join("/");
+    return new URL(enc + (dir && enc ? "/" : ""), server).toString();
+  };
+  const p = (o: Obj) => o.path ?? "/";
+
+  async function dav(method: string, url: string, headers: Record<string, string> = {}, body?: BodyInit): Promise<Response> {
+    const res = await ctx.fetch(url, { method, headers: { ...auth, ...headers }, body });
+    if (!res.ok && res.status !== 207) {
+      const text = await res.text().catch(() => "");
+      throw errorFromStatus(res.status, `${method} ${res.status} ${text.slice(0, 200) || res.statusText}`);
+    }
+    return res;
+  }
+
+  async function propfind(path: string, depth: "0" | "1") {
+    const res = await dav("PROPFIND", urlOf(path, true), { depth, "content-type": "application/xml; charset=utf-8" }, PROPFIND_BODY);
+    return parseMultistatus(await res.text(), server);
+  }
+
+  const toObj = (e: DavEntry): Obj => ({
+    name: e.name,
+    size: e.isDir ? 0 : e.size,
+    isDir: e.isDir,
+    modified: e.modified,
+    mime: e.isDir ? undefined : e.mime || mimeFromName(e.name),
+  });
+
+  const target = (path: string, isDir: boolean) => urlOf(path, isDir);
+
+  const driver: Driver = {
+    async list(dir) {
+      const self = new URL(urlOf(p(dir), true)).pathname;
+      const entries = await propfind(p(dir), "1");
+      return entries.filter((e) => trimSlash(e.pathname) !== trimSlash(decodeSafe(self))).map(toObj);
+    },
+
+    async get(path) {
+      try {
+        const [e] = await propfind(path, "0");
+        if (!e) return null;
+        return { ...toObj(e), name: path === "/" ? "" : path.slice(path.lastIndexOf("/") + 1) };
+      } catch (err) {
+        if (err instanceof DriverError && err.code === "NOT_FOUND") return null;
+        throw err;
+      }
+    },
+
+    async link(file) {
+      return { url: urlOf(p(file)), headers: { ...auth } };
+    },
+
+    async mkdir(parent, name) {
+      await dav("MKCOL", urlOf(joinRel(p(parent), name), true));
+    },
+
+    async rename(obj, newName) {
+      const parent = p(obj).slice(0, p(obj).lastIndexOf("/"));
+      await dav("MOVE", target(p(obj), obj.isDir), { destination: target(joinRel(parent, newName), obj.isDir), overwrite: "F" });
+    },
+
+    async move(obj, dst) {
+      await dav("MOVE", target(p(obj), obj.isDir), { destination: target(joinRel(p(dst), obj.name), obj.isDir), overwrite: "F" });
+    },
+
+    async copy(obj, dst) {
+      await dav("COPY", target(p(obj), obj.isDir), { destination: target(joinRel(p(dst), obj.name), obj.isDir), overwrite: "F", depth: "infinity" });
+    },
+
+    async remove(obj) {
+      try {
+        await dav("DELETE", target(p(obj), obj.isDir));
+      } catch (err) {
+        if (err instanceof DriverError && err.code === "NOT_FOUND") throw notFound(p(obj));
+        throw err;
+      }
+    },
+
+    async put(dir, file) {
+      const headers: Record<string, string> = { "content-type": file.mime || mimeFromName(file.name) };
+      const { body } = await fileBody(file);
+      await dav("PUT", urlOf(joinRel(p(dir), file.name)), headers, body);
+    },
+  };
+  return driver;
+}
 
 interface DavEntry {
   pathname: string;

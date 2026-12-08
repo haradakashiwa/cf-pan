@@ -4,7 +4,7 @@
 
 **An open-source cloud drive that runs on Cloudflare Workers**
 
-R2 storage by default · 82 built-in storage drivers covering what OpenList supports · WebDAV · S3-compatible API · shadcn/ui interface
+R2 storage by default · 83 built-in storage drivers covering what OpenList supports · WebDAV · S3-compatible API · shadcn/ui interface
 
 No servers. One command deploys it to Cloudflare's global edge network.
 
@@ -19,7 +19,7 @@ No servers. One command deploys it to Cloudflare's global edge network.
 ## ✨ Highlights
 
 - **🚀 Serverless, zero ops**: the whole drive is a single Cloudflare Worker. Metadata lives in D1 and files go to R2 by default. No servers or containers, and the free plan is enough to run it.
-- **🔌 82 storage drivers, OpenList-compatible**: 81 of the 86 drivers in OpenList's catalogue are ported natively as TypeScript plugins. 115, 123pan, Aliyun Drive, Quark, Baidu Netdisk, Tianyi Cloud, Thunder, PikPak, OneDrive, Google Drive, S3, WebDAV, FTP, MEGA and more all mount into one directory tree.
+- **🔌 83 storage drivers, OpenList-compatible**: 81 of the 86 drivers in OpenList's catalogue are ported natively as TypeScript plugins. 115, 123pan, Aliyun Drive, Quark, Baidu Netdisk, Tianyi Cloud, Thunder, PikPak, OneDrive, Google Drive, S3, WebDAV, FTP, MEGA and more all mount into one directory tree.
 - **🧩 Open plugin spec**: a driver is just an object implementing methods like `list` and `link`. Bundle it with the app, or **deploy it as a separate Worker and hot-plug it through a Service Binding** without rebuilding the app. See the [plugin spec](docs/PLUGIN_SPEC.md).
 - **🔐 rclone-compatible encryption**: the crypt driver adds end-to-end encryption on top of any storage. File names and contents are both encrypted, and the format is interoperable with rclone. Files are decrypted on the fly when downloaded, with seeking (Range) supported.
 - **🗄 WebDAV and S3**: mount `https://your-domain/dav/` in Finder, Windows Explorer, Infuse and others. `https://your-domain/s3` is an S3-compatible API for rclone, the AWS CLI, Cyberduck and backup tools, with multipart uploads that get past the 100 MB request body limit. Both use the same permissions as the web UI.
@@ -75,7 +75,7 @@ No servers. One command deploys it to Cloudflare's global edge network.
 | Category | Drivers |
 |---|---|
 | Object storage | Cloudflare R2 (default), S3-compatible (AWS / MinIO / B2 / OSS / COS…), Azure Blob, UpYun USS, Bunny Storage, IPFS |
-| International drives | OneDrive (personal / app / share link), Google Drive, Google Photos, Dropbox, MEGA, Proton Drive, Yandex Disk, MediaFire, Degoo, TeraBox |
+| International drives | OneDrive (personal / app / share link), Google Drive, Google Photos, Dropbox, MEGA, Proton Drive, Yandex Disk, Koofr, MediaFire, Degoo, TeraBox |
 | Chinese drives | 115 (4 variants), 123pan (4), Aliyun Drive (4), Quark / UC (3), Baidu Netdisk, Baidu Photos, Tianyi Cloud (3), China Mobile Cloud, WoPan, Tencent Weiyun, Thunder (3), PikPak, Lanzou, iLanzou, CTFile, Doubao, WPS, Guangya, MoPan… |
 | Self-hosted | WebDAV, FTP, Cloudreve v3 / v4, Seafile, KodBox, Emby, Teldrive, Misskey, OpenList / AList |
 | Other | GitHub repos, GitHub Releases, CNB Releases, AutoIndex listings, URL tree |
@@ -212,7 +212,7 @@ wrangler.jsonc  Worker config (D1, R2, static assets; read by the deploy button)
 apps/server     Hono Worker: auth, virtual file system, mounts, download proxy, WebDAV, S3 API (metadata in D1)
 apps/web        Vite + React 19 + Tailwind v4 + shadcn/ui (served as Workers Static Assets)
 packages/sdk    @cf-pan/sdk: driver plugin SDK (types, errors, hash / stream helpers, remote plugin entry)
-plugins/*       82 bundled drivers
+plugins/*       83 bundled drivers
 examples/       remote plugin template
 docs/           plugin spec · HTTP API · driver compatibility matrix
 ```

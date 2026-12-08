@@ -52,6 +52,7 @@ import d_halalcloud_open from "@cf-pan/driver-halalcloud-open";
 import d_ilanzou from "@cf-pan/driver-ilanzou";
 import d_ipfs_api from "@cf-pan/driver-ipfs-api";
 import d_kodbox from "@cf-pan/driver-kodbox";
+import d_koofr from "@cf-pan/driver-koofr";
 import d_lanzou from "@cf-pan/driver-lanzou";
 import d_lenovonas_share from "@cf-pan/driver-lenovonas-share";
 import d_mediafire from "@cf-pan/driver-mediafire";
@@ -136,6 +137,7 @@ export const bundledPlugins: DriverPlugin[] = [
   d_ilanzou,
   d_ipfs_api,
   d_kodbox,
+  d_koofr,
   d_lanzou,
   d_lenovonas_share,
   d_mediafire,

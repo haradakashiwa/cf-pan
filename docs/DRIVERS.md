@@ -10,7 +10,7 @@ cf-pan reaches a storage in one of two ways:
 
 ## Built-in native plugins
 
-82 drivers, generated from their manifests by `pnpm docs:drivers`. "Multipart" = files larger than the
+83 drivers, generated from their manifests by `pnpm docs:drivers`. "Multipart" = files larger than the
 Worker request limit can be uploaded in parts. Links that need custom headers are always proxied, whatever the default.
 
 | cf-pan plugin | Name | Write | Multipart | Default download | OpenList equivalent |
@@ -61,6 +61,7 @@ Worker request limit can be uploaded in parts. Links that need custom headers ar
 | `ilanzou` | 蓝奏云优享版 / 飞机盘 | ✅ | – | redirect | `ILanZou`, `FeijiPan` |
 | `ipfs-api` | IPFS API | ✅ | – | redirect | `IPFS API` |
 | `kodbox` | KodBox | ✅ | – | proxy | `KodBox` |
+| `koofr` | Koofr | ✅ | – | proxy | – |
 | `lanzou` | 蓝奏云 | ✅ | – | proxy | `Lanzou` |
 | `lenovonas-share` | 联想个人云分享 | read-only | – | proxy | `LenovoNasShare` |
 | `mediafire` | MediaFire | ✅ | – | proxy | `MediaFire` |

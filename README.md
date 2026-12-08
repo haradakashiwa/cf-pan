@@ -4,7 +4,7 @@
 
 **运行在 Cloudflare Workers 上的开源网盘**
 
-默认存储到 R2 · 内置 82 种存储驱动，覆盖 OpenList 支持的存储 · WebDAV · S3 兼容接口 · shadcn/ui 界面
+默认存储到 R2 · 内置 83 种存储驱动，覆盖 OpenList 支持的存储 · WebDAV · S3 兼容接口 · shadcn/ui 界面
 
 无需服务器，一条命令部署到 Cloudflare 全球边缘网络。
 
@@ -19,7 +19,7 @@
 ## ✨ 亮点
 
 - **🚀 Serverless，零运维**：整个网盘就是一个 Cloudflare Worker，元数据存 D1，文件默认存 R2。没有服务器、没有容器，免费套餐即可运行。
-- **🔌 82 个存储驱动，兼容 OpenList**：OpenList 的 86 个驱动目录中，81 个已原生移植为 TypeScript 插件。115、123、阿里云盘、夸克、百度网盘、天翼云盘、迅雷、PikPak、OneDrive、Google Drive、S3、WebDAV、FTP、MEGA……都能挂载到同一棵目录树里。
+- **🔌 83 个存储驱动，兼容 OpenList**：OpenList 的 86 个驱动目录中，81 个已原生移植为 TypeScript 插件。115、123、阿里云盘、夸克、百度网盘、天翼云盘、迅雷、PikPak、OneDrive、Google Drive、S3、WebDAV、FTP、MEGA……都能挂载到同一棵目录树里。
 - **🧩 开放的插件规范**：驱动就是一个实现了 `list` / `link` 等方法的对象。可以随主程序打包，也可以**部署成独立 Worker，通过 Service Binding 热插拔**，不用重新构建主程序。见 [插件规范](docs/PLUGIN_SPEC.md)。
 - **🔐 与 rclone 兼容的加密盘**：crypt 驱动可以给任意存储加一层端到端加密，文件名和内容都加密，密文格式与 rclone 互通。下载时按需解密，支持拖动进度条（Range）。
 - **🗄 WebDAV 与 S3 双协议**：`https://你的域名/dav/` 可以用 Finder、Windows 资源管理器、Infuse 等直接挂载；`https://你的域名/s3` 是 S3 兼容接口，rclone、AWS CLI、Cyberduck 和各类备份软件都能直连，支持分片上传，可突破 100 MB 请求体上限。权限都与网页端一致。
@@ -75,7 +75,7 @@
 | 分类 | 驱动 |
 |---|---|
 | 对象存储 | Cloudflare R2（默认）、S3 兼容（AWS / MinIO / B2 / OSS / COS…）、Azure Blob、又拍云 USS、Bunny Storage、IPFS |
-| 国际网盘 | OneDrive（个人 / 应用 / 分享链接）、Google Drive、Google Photos、Dropbox、MEGA、Proton Drive、Yandex Disk、MediaFire、Degoo、TeraBox |
+| 国际网盘 | OneDrive（个人 / 应用 / 分享链接）、Google Drive、Google Photos、Dropbox、MEGA、Proton Drive、Yandex Disk、Koofr、MediaFire、Degoo、TeraBox |
 | 国内网盘 | 115（4 种）、123 云盘（4 种）、阿里云盘（4 种）、夸克 / UC（3 种）、百度网盘、一刻相册、天翼云盘（3 种）、移动云盘、联通沃盘、腾讯微云、迅雷（3 种）、PikPak、蓝奏云、蓝奏优享、城通网盘、豆包、WPS、光鸭云盘、魔盘…… |
 | 自建服务 | WebDAV、FTP、Cloudreve v3 / v4、Seafile、可道云 KodBox、Emby、Teldrive、Misskey、OpenList / AList |
 | 其它 | GitHub 仓库、GitHub Releases、CNB Releases、AutoIndex 目录索引、URL 目录树 |
@@ -212,7 +212,7 @@ wrangler.jsonc  Worker 配置（D1、R2、静态资源；一键部署按钮读�
 apps/server     Hono Worker：鉴权、虚拟文件系统、挂载管理、下载代理、WebDAV、S3 接口（D1 存元数据）
 apps/web        Vite + React 19 + Tailwind v4 + shadcn/ui（以 Workers Static Assets 提供）
 packages/sdk    @cf-pan/sdk：驱动插件 SDK（类型、错误、哈希 / 流工具、远程插件入口）
-plugins/*       82 个内置驱动
+plugins/*       83 个内置驱动
 examples/       远程插件模板
 docs/           插件规范 · HTTP API · 驱动兼容矩阵
 ```
